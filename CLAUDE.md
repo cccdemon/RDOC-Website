@@ -14,9 +14,9 @@ The site is *not* served as one app. `docker-compose.yml` builds three images th
 
 | Container | Image | Serves | Source |
 |---|---|---|---|
-| `web` | `nginx-unprivileged:alpine` | `index.html`, `datenschutz.html`, `404.html`, `site.webmanifest`, `robots.txt`, `sitemap.xml` | `docker/web/Dockerfile` |
-| `assets` | `nginx-unprivileged:alpine` | `/assets/*` (CSS, JS, images, fonts) | `docker/assets/Dockerfile` |
-| `api` | `php:8.3-apache` | `/api/*.php` | `docker/api/Dockerfile` |
+| `web` | `nginxinc/nginx-unprivileged:1.27-alpine` | `index.html`, `datenschutz.html`, `404.html`, `site.webmanifest`, `robots.txt`, `sitemap.xml` | `docker/web/Dockerfile` |
+| `assets` | `nginxinc/nginx-unprivileged:1.27-alpine` | `/assets/*` (CSS, JS, images, fonts) | `docker/assets/Dockerfile` |
+| `api` | `php:8.3-apache-bookworm` | `/api/*.php` | `docker/api/Dockerfile` |
 | `proxy` | `nginx:1.27-alpine` | routes `/`, `/assets/`, `/api/` to the above; exposes `:8080` | `docker/proxy/nginx.conf` |
 
 Important consequences:
@@ -26,6 +26,8 @@ Important consequences:
 - Each container has its own `/healthz` endpoint used by the Docker `HEALTHCHECK` and the Helm chart's probes.
 - All containers `EXPOSE 8080` and run as non-root (apache uid 33, nginx-unprivileged uid 101) — required for Kubernetes `runAsNonRoot: true`. `readOnlyRootFilesystem` is `false` for all three (apache logs/PID; `api/cache/` for the RSI member cache).
 - New HTML page ⇒ add it to the `COPY` line in `docker/web/Dockerfile`, otherwise it 404s in the container even though it exists in the repo.
+- `.dockerignore` excludes the whole `docker/` directory and then re-admits the two configs that are `COPY`ed, via `!docker/web/nginx.conf` and `!docker/assets/nginx.conf`. **A new file under `docker/` that a Dockerfile copies needs its own `!` line** or the build fails with "file not found" (that was commit `2b76944`). `docker/proxy/nginx.conf` needs no exception — compose bind-mounts it, it is never baked.
+- The `proxy` container exists only in `docker-compose.yml`. In Kubernetes there is no proxy pod: [helm/rdoc/templates/ingress.yaml](helm/rdoc/templates/ingress.yaml) does the same path split (`/assets` → assets Service, `/api` → api Service, `/` → web Service). A routing change must be made in **both** places.
 
 ## Run locally
 
@@ -67,7 +69,7 @@ Images are expected at `ghcr.io/<org>/rdoc-{web,assets,api}:<tag>`. The user run
 | CSS | `assets/rdoc4.css` (Brand-Kit-v2-Stylesheet) |
 | JS | `assets/suite-events.js` + an inline `<script>` (year, mobile drawer, scrollspy) |
 | Nav | `.nav-links` + `#drawer .pnl` |
-| Cache tag | `?v=20260807-projects` |
+| Cache tag | `?v=20260807-michroma` |
 
 Everything else in `assets/` is a leftover from earlier generations and is referenced by **no** live page:
 
@@ -79,11 +81,11 @@ Don't wire any of these back in without asking. `main.js` also still contains a 
 
 ## Frontend conventions
 
-- **Cache-busting is manual.** The assets container sets `Cache-Control: public, max-age=31536000, immutable`. When changing a file in `assets/`, bump the `?v=...` string in `index.html` (current tag `?v=20260807-projects`), otherwise the change never reaches users.
+- **Cache-busting is manual.** The assets container sets `Cache-Control: public, max-age=31536000, immutable`. When changing a file in `assets/`, bump the `?v=...` string in `index.html` (current tag `?v=20260807-michroma`), otherwise the change never reaches users. The crew portraits carry their own independent counters (`assets/crew/*.jpg?v=6`, `deimos.jpg?v=7`) — bump only the one photo that changed. Everything else in `index.html` (mission tiles, hero shot, lockups) is referenced **without** a tag, so replacing one of those files in place will not propagate; give it a `?v=` when you do.
 - **HTML is never long-cached** (`Cache-Control: no-cache, must-revalidate`) — small files, must propagate immediately.
 - The Twitch embed in [index.html](index.html) passes both `parent=raumdock.org` and `parent=localhost`, so the player also works under local `docker compose`.
 - Navigation lives in two places: desktop `.nav-links` and the mobile drawer `#drawer .pnl`. Keep them in sync.
-- Section indices (`<span class="idx">01</span>`, 01–10) are decorative and manual. Inserting or removing a section means renumbering the ones after it. Sections alternate `.sec` / `.sec alt` — inserting one means re-alternating everything after it.
+- Section indices (`<span class="idx">01</span>`, 01–10) are decorative and manual. Inserting or removing a section means renumbering the ones after it. Sections alternate `.sec` / `.sec alt` — inserting one means re-alternating everything after it. Current order: `wir` 01, `auswahl` 02, `einsatz` 03, `crew` 04, `einstieg` 05, `tradition` 06, `twitch` 07, `suite` 08, `projekte` 09, `faq` 10, then `#impressum` which carries **no** index.
 - `index.html` carries hand-written JSON-LD (`Organization` + member list) and SEO meta — adding/removing crew means updating that graph too.
 - All JS is vanilla, plain `<script defer>`. No bundler, no transpilation. Each file defines its own HTML-escape helper — keep escaping every API-derived string before `innerHTML`.
 - **Style discipline:** the look follows the RDOC Brand Kit (see the section below). It must **not** read like a generic AI poster. Avoid fake microtext, neon-HUD frames, marketing orbs / gradient deco, perfect symmetry. Cards are for real content only.
@@ -93,15 +95,16 @@ Don't wire any of these back in without asking. `main.js` also still contains a 
 
 ## Brand Kit (source of truth for the look)
 
-The visual language comes from **`C:\Users\streamer\Documents\Projekte\RDOC-Brandkit\brandkit`** (Brand Kit v2.0, 2026-08-07). Read `BrandGuide.md` there before changing anything visual; `digital/web/brand.css` holds the canonical tokens and `digital/web/header.svg` / `hero.svg` are the layout references this site was rebuilt against.
+The visual language comes from **`C:\Users\streamer\Documents\Projekte\RDOC-Brandkit\brandkit`** (Brand Kit v2.1, 2026-08-07). Read `BrandGuide.md` there before changing anything visual; `digital/web/brand.css` holds the canonical tokens and `digital/web/header.svg` / `hero.svg` are the layout references this site was rebuilt against.
 
 Copies live under `assets/brand/` and are **generated artefacts** - never hand-edit them, re-copy from the kit instead:
 
 | Path | From |
 |---|---|
-| `assets/brand/fonts/*.woff2` | `brandkit/fonts/*.ttf`, subset to Latin and converted (`python -m fontTools.subset ... --flavor=woff2`) |
+| `assets/brand/fonts/*.woff2` | `brandkit/fonts/*.ttf`, subset to Latin and converted (`python -m fontTools.subset <ttf> --unicodes-file=<list> --layout-features='*' --flavor=woff2`). The Latin set is the 218 codepoints Michroma and IBM Plex Sans have in common. |
 | `assets/brand/logo/rdoc-lockup.svg` | `digital/logo/rdoc_logo_horizontal_dark.svg` (copper signet + Off White letters) |
-| `assets/brand/logo/rdoc-lockup-mono.svg`, `rdoc-signet.svg`, `rdoc-signet-mono.svg` | `digital/logo/`, `digital/icon/` |
+| `assets/brand/logo/rdoc-lockup-mono.svg` | `digital/logo/rdoc_logo_horizontal_mono-offwhite.svg` |
+| `assets/brand/logo/rdoc-signet.svg`, `rdoc-signet-mono.svg` | `digital/icon/rdoc_signet_copper.svg`, `rdoc_signet_offwhite.svg` |
 | `assets/brand/icon/*` | `digital/web/favicon.svg`, `favicon.ico`, `icons/` |
 | `assets/brand/og-rdoc.png` | `digital/social/opengraph_1200x630.png` |
 
@@ -110,7 +113,10 @@ Rules the CSS already encodes and that a change must not break:
 - **Palette:** Space `#121416`, Graphite `#2B3135`, Steel `#76828D`, Off White `#F2F2F0`, Copper `#C48A4A`. Nothing else. Success/Warning/Error/Focus are product states only and always carry a word or icon, never colour alone.
 - **Copper marks one thing per view, the primary action.** Body text is never copper; copper is never a background except on a surface that *is* the primary action (the Discord button).
 - **No effects.** No gradient (except the photo scrims), no glow, no shadow, no bevel, no second accent, no HUD corner ticks.
-- **Type:** Space Grotesk 500/700 for headings, IBM Plex Sans 400/600 for body, IBM Plex Mono 400 for labels at `0.07em` tracking. Only these five cuts exist as files - asking for another weight makes the browser synthesise it.
+- **Type:** Michroma 400 for headings, IBM Plex Sans 400/600 for body, IBM Plex Mono 400 for labels at `0.07em` tracking. Only these **four** cuts exist as files - asking for another weight makes the browser synthesise it. (v2.0 used Space Grotesk 500/700; those two files were deleted on 2026-08-07.)
+- **Michroma has exactly one weight and no tracking.** A heading is emphasised with size or colour - the site does that by dropping the second sentence to Steel via `h1 em` / `h2 em`. Never `font-weight` on a heading. `h1,h2,h3` in [assets/rdoc4.css](assets/rdoc4.css) pin `font-weight:400; letter-spacing:0` once, so no later rule can ask for a fake cut.
+- **Display scale (v2.1):** display 48 / h1 34 / h2 28 / h3 21 px, all at weight 400. Lower than v2.0's 56/40/32/24 on purpose: Michroma runs ~1.35x wider per em, so the old ladder produced headings that were both bigger and a third longer. Its advance for `0` is exactly 1 em, so `Nch` on a Michroma heading is `N x font-size` px - that is why `.sechead h2` caps at `18ch` and not the old `22ch`.
+- **Michroma sets headings only.** Names inside dense grids (`.crew .op .id .nm`, `.opcard .meta .nm`, `.proj .pj b`) are IBM Plex Sans 600 - they are emphasis inside running text, and Michroma at that width overflows a five-column card.
 - **Uppercase is for short technical labels only.** Never set a sentence in caps, and never set the RDOC wordmark in a typeface - use the lockup SVG.
 - **Minimum sizes:** lockup 96 px wide (26 px height in the nav = 129 px), signet 32 px.
 - **Fonts are self-hosted** under `/assets/brand/fonts/`. No Google Fonts - `datenschutz.html` states that no external fonts are loaded, so keep that true.
@@ -137,4 +143,5 @@ Under [api/](api/) — 5 endpoints plus one shared include:
 - [public/](public/), [index.html-old](index.html-old) and `pictures/` are **legacy / not used by any build** — all `.dockerignore`'d (together with every `*.md`). Treat them as historical; don't touch them during normal work.
 - `.gitignore` only covers `.env`, `.env.*` (except `.env.example`) and `api/cache/`. The broad ignores for `*.md` / `pictures/` / `public/` live in `.dockerignore`.
 - [CHANGELOG.md](CHANGELOG.md) records the 2026-06 overhaul passes and is the best account of *why* sections were added or removed — read it before re-adding something that was deliberately deleted.
-- Both [datenschutz.html](datenschutz.html) and [404.html](404.html) ship in the web container alongside `index.html` — keep them stylistically consistent when restyling.
+- Both [datenschutz.html](datenschutz.html) and [404.html](404.html) ship in the web container alongside `index.html`, but they **do not load `rdoc4.css`** — each carries a small self-contained inline `<style>` block (brand tokens copied by hand). Restyling `index.html` therefore does not reach them; port the change into both inline blocks too. `index.html` in turn has *no* inline `<style>` at all — every rule lives in `assets/rdoc4.css`.
+- [plan.md](plan.md) and [make-it-better.md](make-it-better.md) are stale planning notes from May 2026 and describe a site layout that no longer exists. Like `index.html-old`, treat them as history.

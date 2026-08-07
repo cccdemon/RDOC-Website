@@ -1,5 +1,47 @@
 # Changelog
 
+## 2026-08-07 - Brand Kit v2.1 pass (Michroma)
+
+Brand Kit v2.1 replaced v2.0 on the same day. The mark is unchanged; the
+typography is not. Applied to `assets/rdoc4.css`, `index.html`, `404.html`
+and `datenschutz.html`.
+
+### Headline typeface: Space Grotesk -> Michroma
+- `assets/brand/fonts/Michroma-Regular.woff2` added (subset to the 218
+  codepoints Michroma and IBM Plex Sans share, 16.8 kB).
+  `SpaceGrotesk-Medium.woff2` and `SpaceGrotesk-Bold.woff2` deleted - the site
+  ships four real cuts now, not five.
+- The `<link rel="preload">` in `index.html` follows the swap.
+- Michroma has **one** weight. Every `font-weight:500` / `700` on a heading is
+  gone; `h1,h2,h3` pin `font-weight:400; letter-spacing:0` once at the top of
+  the type block. A headline is emphasised by dropping its second sentence to
+  Steel (`h1 em` / `h2 em`), which the design already did.
+
+### Display scale
+- 56/40/32/24 -> 48/34/28/21 px, per the v2.1 token table. Michroma runs about
+  1.35x wider per em, so the old ladder would have produced headings both
+  bigger and a third longer.
+- All negative display tracking removed (`-.02em` / `-.015em` -> `0`). Those
+  values were a correction for Space Grotesk's narrow fit.
+- `.sechead h2` / `.imp h2` cap at `18ch` instead of `22ch`: Michroma's `0`
+  advance is exactly 1 em, so a `ch` there is a full font-size wide.
+- The quote band drops from display to h1 scale, so the hero keeps the only
+  48 px line on the page.
+
+### Where Michroma is not used
+- `.crew .op .id .nm`, `.opcard .meta .nm` and `.proj .pj b` move to IBM Plex
+  Sans 600. They are names inside dense grids - emphasis in running text, not
+  headings - and Michroma at that width overflows a five-column crew card.
+
+### Assets re-copied from the kit
+- `assets/brand/og-rdoc.png` regenerated: its tagline was still set in Space
+  Grotesk. The three `og:image` / `twitter:image` / JSON-LD URLs carry a
+  `?v=` tag now so scrapers refetch it.
+- `rdoc-lockup.svg` and `rdoc-lockup-mono.svg` re-copied (formatting only, the
+  geometry is identical - the signet did not change in v2.1).
+- Cache tag `?v=20260807-projects` -> `?v=20260807-michroma`.
+
+
 ## 2026-08-07 - Projects: every hosted service linked
 
 - **Section 08 `#suite`**: the four cards are links now (Fleetplanner ->
