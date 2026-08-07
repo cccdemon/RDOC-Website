@@ -1,5 +1,64 @@
 # Changelog
 
+## 2026-08-08 - Open Graph vervollstaendigt
+
+- `datenschutz.html` und `404.html` trugen **keinen einzigen** og:- oder
+  twitter:-Tag. Beide Seiten sind noindex, werden aber verlinkt (Discord,
+  Mail) - geteilt sah man bisher nur die nackte URL. Beide haben jetzt einen
+  vollen Block plus `description`, datenschutz zusaetzlich `canonical`.
+- Die 404 bekommt bewusst **kein** `og:url`: sie wird fuer beliebige Adressen
+  ausgeliefert, jeder feste Wert waere geraten.
+- `index.html`: `og:image:width` / `og:image:height` / `og:image:type` und
+  `twitter:image:alt` ergaenzt. Ohne die Masse laedt ein Scraper das Bild erst,
+  bevor er die Karte zeichnet, und zeigt beim ersten Teilen oft nichts.
+
+
+## 2026-08-07 - Hero und Einsatzfelder: KI-Bilder raus
+
+BrandGuide 15 verlangt echte Aufnahmen, Screenshots aus dem Spiel oder
+Bildschirmfotos von Dashboards und verbietet ausdruecklich "Renderings von
+Dingen, die es nicht gibt" und "KI-Bilder von Raumschiffen". Sieben Assets
+verstiessen dagegen. Die Kit-Referenz `digital/web/hero.svg` traegt dazu die
+Zeile "No decorative artwork: the page opens on what RDOC runs."
+
+### Hero: Signet als Flaeche statt Foto
+- `shots/hero-jump.jpg` ist nicht mehr der Hero-Hintergrund. Der Hero steht
+  jetzt auf reinem Space, darauf das Signet als **eine flache Graphite-Flaeche**,
+  vom rechten Rand angeschnitten - `mask-image` auf `rdoc-signet-mono.svg`, also
+  keine zweite Datei und keine Handzeichnung.
+- **Der Ring wird nicht gedreht.** BrandGuide 11 verbietet drehen und neigen,
+  das Portal bleibt auf sechs Uhr. Die Opcard sitzt in der Ringoeffnung.
+- Der alte Foto-Scrim (`linear-gradient` auf `.hero-bg::after`) entfaellt mitsamt
+  seinem Mobil-Gegenstueck - ohne Foto gibt es nichts abzudunkeln.
+- Steel auf Graphite erreicht nur 3,36 : 1. Der Ring ist darum auf allen drei
+  Breakpoints so gesetzt, dass er nie unter der Textspalte liegt; geprueft bei
+  1440, 1100 und 390 px.
+
+### Hero-Seitenkarte
+- `rdoc-2026-helmet-keyvisual.png` geloescht. KI-Render, dazu Neon-HUD-Rahmen,
+  Corner-Ticks, Microtext und Cyan-Glow - Verstoss gegen 15, gegen 8 "Kein
+  Effekt" und gegen die Regel vom einen Akzent.
+- Vorlaeufig steht dort `shots/crew-lineup.jpg`. Zielbild ist ein Bildschirmfoto
+  des Fleetplanners; der Platzhalter ist im HTML als solcher kommentiert.
+- `.opcard .pic` von 4/5 auf 16/10 - ein Dashboard im Hochformat ist unlesbar.
+
+### Einsatzfelder (Sektion 03)
+Alle sechs `mission-*.png` geloescht, zusammen 12 MB KI-Rendering. Vier Kacheln
+tragen jetzt echte Screenshots:
+
+| Feld | Bild |
+|---|---|
+| Cargo & Handel | `shots/hero-jump.jpg` |
+| Erkundung | `shots/blackhole-station.jpg` |
+| Sicherheit & Eskorte | `shots/docking-pair.jpg` |
+| Einfach abhaengen | `shots/paladin-desert.png` |
+
+- **Mining und Salvage haben kein echtes Material.** Sie bekommen kein
+  Ersatzfoto, sondern `.ph.nomedia`: eine flache Signet-Flaeche in Graphite.
+  Das sagt "noch kein Foto", ohne eines vorzutaeuschen.
+- Alt-Texte beschreiben jetzt den Screenshot statt der Kategorie.
+
+
 ## 2026-08-07 - Brand Kit v2.1 pass (Michroma)
 
 Brand Kit v2.1 replaced v2.0 on the same day. The mark is unchanged; the

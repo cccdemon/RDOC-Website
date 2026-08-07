@@ -66,7 +66,7 @@ Images are expected at `ghcr.io/<org>/rdoc-{web,assets,api}:<tag>`. The user run
 
 | | `index.html` |
 |---|---|
-| CSS | `assets/rdoc4.css` (Brand-Kit-v2-Stylesheet) |
+| CSS | `assets/rdoc4.css` (Brand-Kit-v2.1-Stylesheet) |
 | JS | `assets/suite-events.js` + an inline `<script>` (year, mobile drawer, scrollspy) |
 | Nav | `.nav-links` + `#drawer .pnl` |
 | Cache tag | `?v=20260807-michroma` |
@@ -90,6 +90,9 @@ Don't wire any of these back in without asking. `main.js` also still contains a 
 - All JS is vanilla, plain `<script defer>`. No bundler, no transpilation. Each file defines its own HTML-escape helper — keep escaping every API-derived string before `innerHTML`.
 - **Style discipline:** the look follows the RDOC Brand Kit (see the section below). It must **not** read like a generic AI poster. Avoid fake microtext, neon-HUD frames, marketing orbs / gradient deco, perfect symmetry. Cards are for real content only.
 - **Every self-hosted project is linked and described.** Section 08 (`#suite`) holds the four org tools as linked cards; section 09 (`#projekte`) lists everything else we run (subraum, CC-Giveaway, the Minecraft and Arma Reforger servers). Adding a service means adding a row there with its real address - check the URL resolves first. Infrastructure hostnames (`proxmox`, `api`, `relay`, `srtla`, `voice`, `stream`/`restream`/`vod`/`obs`, `cam1`) stay off the site.
+- **No AI imagery, ever.** BrandGuide 15 allows real photos, in-game screenshots and dashboard screenshots, and forbids "Renderings von Dingen, die es nicht gibt" / "KI-Bilder von Raumschiffen". The kit's own hero reference (`digital/web/hero.svg`) carries the line *"No decorative artwork: the page opens on what RDOC runs."* On 2026-08-07 seven AI assets were deleted for this (`mission-*.png`, `rdoc-2026-helmet-keyvisual.png`). The eleven remaining `assets/rdoc-2026-*.png` are the same kind of file, unreferenced, ~22 MB - delete them, do not wire them back in.
+- **A field with no honest photo gets no photo.** `.field .ph.nomedia` (and the hero) paint the signet as a flat Graphite surface via `mask-image` on `assets/brand/logo/rdoc-signet-mono.svg`. That is the stand-in - never a substitute screenshot from a different activity. Mining and Salvage currently use it.
+- **The hero has no photograph.** It is Space plus one cropped Graphite signet. Do not rotate that ring to make it "point" somewhere - BrandGuide 11 forbids turning the mark, the portal stays at six o'clock. Keep the ring clear of the copy column at every breakpoint: Steel on Graphite is only 3.36:1, below the 4.5:1 body-text floor.
 - **No invented facts.** No placeholder crew quotes, fabricated reports or fake numbers. Live data comes from the PHP API; show an honest empty state when a feed is empty. The "Ops-Log / After-Action Reports" page was removed on 2026-08-07 because the org does not write reports — debriefs happen verbally in the Discord. Do not reintroduce that concept.
 - **Copy style (2026-08-07 pass).** German text follows ASD-STE100 discipline, aimed at the tone of a flight crew manual: short declarative sentences (max ~20 words), active voice, condition before action, no marketing adjectives. Three patterns are banned because they read as AI-generated: the em dash used as a pointe, the antithesis ("nicht X, sondern Y" / "X statt Y"), and the empty rule-of-three. Em dashes survive only in labels, quotes and the imprint. Say "Orga" for the organization and "Crew" for the people, consistently.
 

@@ -187,10 +187,17 @@ p{text-wrap:pretty}
   min-height:min(88vh,780px);padding:88px 0 64px;overflow:hidden;
   border-bottom:1px solid var(--line);
 }
-.hero-bg{position:absolute;inset:0;background:url('shots/hero-jump.jpg') center/cover no-repeat}
+.hero-bg{position:absolute;inset:0;background:var(--space);overflow:hidden}
+/* The signet as structure, not as a second mark: one flat Graphite shape,
+   cropped by the right edge. Never rotated - BrandGuide 11 forbids turning
+   the ring, so the portal stays at six o'clock. */
 .hero-bg::after{
-  content:"";position:absolute;inset:0;
-  background:linear-gradient(90deg,var(--space) 0%,rgba(18,20,22,.92) 42%,rgba(18,20,22,.62) 100%);
+  content:"";position:absolute;top:46%;right:0;
+  transform:translate(34%,-50%);
+  width:min(126vh,1100px);aspect-ratio:1;
+  background:var(--graphite);
+  -webkit-mask:url('brand/logo/rdoc-signet-mono.svg') center/contain no-repeat;
+          mask:url('brand/logo/rdoc-signet-mono.svg') center/contain no-repeat;
 }
 .hero-i{position:relative;z-index:2;display:grid;grid-template-columns:1.15fr .85fr;gap:56px;align-items:center;width:100%}
 .hero-copy{max-width:640px}
@@ -235,7 +242,7 @@ p{text-wrap:pretty}
 
 /* ── Hero side panel ────────────────────────────────────────── */
 .opcard{border:1px solid var(--line);background:var(--space)}
-.opcard .pic{position:relative;aspect-ratio:4/5;overflow:hidden}
+.opcard .pic{position:relative;aspect-ratio:16/10;overflow:hidden}
 .opcard .pic img{width:100%;height:100%;object-fit:cover}
 .opcard .tagrow{position:absolute;top:12px;left:12px;display:flex;gap:8px;flex-wrap:wrap}
 .opcard .tagrow span{
@@ -299,6 +306,15 @@ p{text-wrap:pretty}
 .field{border:1px solid var(--line);background:var(--space);overflow:hidden;transition:border-color var(--t)}
 .field:hover{border-color:var(--steel)}
 .field .ph{position:relative;aspect-ratio:16/10;overflow:hidden}
+/* No real screenshot for this field yet. A flat signet surface says so
+   without pretending to be a photo. */
+.field .ph.nomedia{background:var(--space)}
+.field .ph.nomedia::after{
+  content:"";position:absolute;inset:0;
+  background:var(--graphite);
+  -webkit-mask:url('brand/logo/rdoc-signet-mono.svg') center/32% no-repeat;
+          mask:url('brand/logo/rdoc-signet-mono.svg') center/32% no-repeat;
+}
 .field .ph img{width:100%;height:100%;object-fit:cover}
 .field .ph .tag{
   position:absolute;top:12px;left:12px;
@@ -452,7 +468,7 @@ a.card:hover .url{color:var(--text)}
   .hero{min-height:0}
   .hero-i{grid-template-columns:1fr;gap:40px}
   .hero .opcard{max-width:420px}
-  .hero-bg::after{background:linear-gradient(180deg,rgba(18,20,22,.82) 0%,rgba(18,20,22,.94) 60%,var(--space) 100%)}
+  .hero-bg::after{width:min(96vh,720px);transform:translate(44%,-50%)}
   .crew{grid-template-columns:repeat(3,1fr)}
   .fields{grid-template-columns:repeat(2,1fr)}
   .tw{grid-template-columns:1fr}
@@ -464,6 +480,7 @@ a.card:hover .url{color:var(--text)}
   .split{gap:32px}
   .crew{grid-template-columns:repeat(2,1fr)}
   .fields{grid-template-columns:1fr}
+  .hero-bg::after{width:440px;top:auto;bottom:0;transform:translate(40%,40%)}
   .hero-stats{width:100%}
   .hero-stats .st{flex:1 1 40%}
   .sechead{flex-direction:column;gap:12px}
