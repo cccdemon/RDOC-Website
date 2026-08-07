@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-08-07 - Projects: every hosted service linked
+
+- **Section 08 `#suite`**: the four cards are links now (Fleetplanner ->
+  suite.raumdock.org/fleetplanner, SquadLink -> squadlink.raumdock.org,
+  RDOC-LRC -> github.com/cccdemon/RDOC-LRC, Financial ->
+  financial.raumdock.org) and each carries its address in mono under the text.
+  They were plain, unlinked cards before.
+- **New section 09 `#projekte` "Was wir sonst betreiben"**: subraum
+  (subraum.cc), CC-Giveaway (team.raumdock.org), Minecraft
+  (minecraft.raumdock.org) and Arma Reforger (arma.raumdock.org), as a hairline
+  list. Every URL was checked for a 200 before it shipped.
+- FAQ renumbered 09 -> 10, `.sec` / `.sec alt` re-alternated after the insert,
+  "Projekte" added to both nav menus.
+- Nav: ten items no longer fit under ~1180 px, so the burger breakpoint moved
+  1080 -> 1180 and the item spacing tightened.
+- Not listed, by decision: DCCC (commander.raumdock.org) and CamHub
+  (app.camhub.raumdock.org). Infrastructure hosts stay off the site.
+- Cache tag `?v=20260807-brand` -> `?v=20260807-projects`.
+
+
 ## 2026-08-07 - Brand Kit v2.0 pass (visual rebuild)
 
 The site now follows the RDOC Brand Kit v2.0 instead of the cyan

@@ -100,7 +100,7 @@ p{text-wrap:pretty}
   background:var(--space);
   border-bottom:1px solid var(--line);
 }
-.nav-i{display:flex;align-items:center;gap:28px;height:72px}
+.nav-i{display:flex;align-items:center;gap:22px;height:72px}
 .brand{display:flex;align-items:center;gap:14px;margin-right:auto}
 .brand .lockup{height:26px;width:auto}
 .live{
@@ -114,11 +114,11 @@ p{text-wrap:pretty}
 .nav-links{display:flex;gap:4px}
 .nav-links a{
   font-family:var(--mono);font-size:.8125rem;letter-spacing:.07em;text-transform:uppercase;
-  color:var(--muted);padding:9px 12px;transition:color var(--t);position:relative;
+  color:var(--muted);padding:9px 10px;transition:color var(--t);position:relative;
 }
 .nav-links a:hover{color:var(--text)}
 .nav-links a.active{color:var(--text)}
-.nav-links a.active::after{content:"";position:absolute;left:12px;right:12px;bottom:2px;height:1px;background:var(--accent)}
+.nav-links a.active::after{content:"";position:absolute;left:10px;right:10px;bottom:2px;height:1px;background:var(--accent)}
 
 /* Primary action of the page. The only copper button in the header. */
 .btn-disc{
@@ -390,6 +390,35 @@ p{text-wrap:pretty}
 
 /* ── Two-column card grid (Suite, FAQ) ──────────────────────── */
 .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+/* Karten, die ein Ziel haben, tragen die Adresse sichtbar unten. */
+a.card{display:flex;flex-direction:column}
+a.card p{flex:1}
+.card .url{
+  display:block;margin-top:16px;padding-top:12px;border-top:1px solid var(--line-soft);
+  font-family:var(--mono);font-size:.75rem;letter-spacing:.07em;color:var(--muted);
+  overflow-wrap:anywhere;
+}
+a.card:hover .url{color:var(--text)}
+
+/* ── Betriebene Dienste ─────────────────────────────────────── */
+.proj{display:flex;flex-direction:column}
+.proj .row{
+  display:flex;align-items:baseline;justify-content:space-between;gap:24px;
+  border-top:1px solid var(--line);padding:20px 0;
+}
+.proj .row:last-child{border-bottom:1px solid var(--line)}
+.proj a.row{transition:border-color var(--t)}
+.proj a.row:hover{border-color:var(--steel)}
+.proj .pj{color:var(--muted);max-width:64ch}
+.proj .pj b{
+  display:block;font-family:var(--display);font-weight:500;font-size:1.25rem;
+  color:var(--text);margin-bottom:6px;
+}
+.proj .url{
+  font-family:var(--mono);font-size:.75rem;letter-spacing:.07em;color:var(--muted);
+  white-space:nowrap;
+}
+.proj a.row:hover .url{color:var(--text)}
 
 /* ── Imprint ────────────────────────────────────────────────── */
 .imp{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start}
@@ -410,7 +439,7 @@ p{text-wrap:pretty}
 .ftr-i .o7{margin-left:auto;text-transform:uppercase}
 
 /* ── Responsive ─────────────────────────────────────────────── */
-@media(max-width:1080px){
+@media(max-width:1180px){
   .nav-links{display:none}
   .burger{display:block}
   .hero{min-height:0}
@@ -434,6 +463,7 @@ p{text-wrap:pretty}
   .sechead .idx{padding-top:0}
   .sechead .ht{border-top:none;padding-top:0}
   .events .row{flex-direction:column;align-items:flex-start;gap:6px}
+  .proj .row{flex-direction:column;align-items:flex-start;gap:10px}
 }
 @media(max-width:520px){
   /* Lockup bleibt über der Mindestgroesse: 22 px Hoehe = 109 px Breite. */

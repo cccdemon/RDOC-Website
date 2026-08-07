@@ -67,7 +67,7 @@ Images are expected at `ghcr.io/<org>/rdoc-{web,assets,api}:<tag>`. The user run
 | CSS | `assets/rdoc4.css` (Brand-Kit-v2-Stylesheet) |
 | JS | `assets/suite-events.js` + an inline `<script>` (year, mobile drawer, scrollspy) |
 | Nav | `.nav-links` + `#drawer .pnl` |
-| Cache tag | `?v=20260807-brand` |
+| Cache tag | `?v=20260807-projects` |
 
 Everything else in `assets/` is a leftover from earlier generations and is referenced by **no** live page:
 
@@ -79,14 +79,15 @@ Don't wire any of these back in without asking. `main.js` also still contains a 
 
 ## Frontend conventions
 
-- **Cache-busting is manual.** The assets container sets `Cache-Control: public, max-age=31536000, immutable`. When changing a file in `assets/`, bump the `?v=...` string in `index.html` (current tag `?v=20260807-brand`), otherwise the change never reaches users.
+- **Cache-busting is manual.** The assets container sets `Cache-Control: public, max-age=31536000, immutable`. When changing a file in `assets/`, bump the `?v=...` string in `index.html` (current tag `?v=20260807-projects`), otherwise the change never reaches users.
 - **HTML is never long-cached** (`Cache-Control: no-cache, must-revalidate`) — small files, must propagate immediately.
 - The Twitch embed in [index.html](index.html) passes both `parent=raumdock.org` and `parent=localhost`, so the player also works under local `docker compose`.
 - Navigation lives in two places: desktop `.nav-links` and the mobile drawer `#drawer .pnl`. Keep them in sync.
-- Section indices (`<span class="idx">01</span>`, 01–09) are decorative and manual. Inserting or removing a section means renumbering the ones after it.
+- Section indices (`<span class="idx">01</span>`, 01–10) are decorative and manual. Inserting or removing a section means renumbering the ones after it. Sections alternate `.sec` / `.sec alt` — inserting one means re-alternating everything after it.
 - `index.html` carries hand-written JSON-LD (`Organization` + member list) and SEO meta — adding/removing crew means updating that graph too.
 - All JS is vanilla, plain `<script defer>`. No bundler, no transpilation. Each file defines its own HTML-escape helper — keep escaping every API-derived string before `innerHTML`.
 - **Style discipline:** the look follows the RDOC Brand Kit (see the section below). It must **not** read like a generic AI poster. Avoid fake microtext, neon-HUD frames, marketing orbs / gradient deco, perfect symmetry. Cards are for real content only.
+- **Every self-hosted project is linked and described.** Section 08 (`#suite`) holds the four org tools as linked cards; section 09 (`#projekte`) lists everything else we run (subraum, CC-Giveaway, the Minecraft and Arma Reforger servers). Adding a service means adding a row there with its real address - check the URL resolves first. Infrastructure hostnames (`proxmox`, `api`, `relay`, `srtla`, `voice`, `stream`/`restream`/`vod`/`obs`, `cam1`) stay off the site.
 - **No invented facts.** No placeholder crew quotes, fabricated reports or fake numbers. Live data comes from the PHP API; show an honest empty state when a feed is empty. The "Ops-Log / After-Action Reports" page was removed on 2026-08-07 because the org does not write reports — debriefs happen verbally in the Discord. Do not reintroduce that concept.
 - **Copy style (2026-08-07 pass).** German text follows ASD-STE100 discipline, aimed at the tone of a flight crew manual: short declarative sentences (max ~20 words), active voice, condition before action, no marketing adjectives. Three patterns are banned because they read as AI-generated: the em dash used as a pointe, the antithesis ("nicht X, sondern Y" / "X statt Y"), and the empty rule-of-three. Em dashes survive only in labels, quotes and the imprint. Say "Orga" for the organization and "Crew" for the people, consistently.
 
