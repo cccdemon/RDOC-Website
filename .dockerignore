@@ -15,6 +15,9 @@ public/
 docker-compose.yml
 docker/
 k8s/
+# ... aber die nginx-Configs werden von den Dockerfiles kopiert (COPY docker/<x>/nginx.conf).
+!docker/web/nginx.conf
+!docker/assets/nginx.conf
 
 # Secrets dürfen NIE ins Image
 **/.env

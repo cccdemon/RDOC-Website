@@ -349,8 +349,8 @@ p{text-wrap:pretty}
 /* ── Tradition tiles ────────────────────────────────────────── */
 .trad{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
 .trad .t{position:relative;border:1px solid var(--line);overflow:hidden;min-height:320px;display:flex;flex-direction:column;justify-content:flex-end;padding:24px}
-.trad .t .bg{position:absolute;inset:0;background-size:cover;background-position:center}
-.trad .t::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,20,22,.62) 0%,rgba(18,20,22,.97) 72%)}
+.trad .t .bg{position:absolute;inset:0;background-size:cover;background-position:center;filter:brightness(.5)}
+.trad .t::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,20,22,.5) 0%,rgba(18,20,22,.99) 58%)}
 .trad .t>*{position:relative;z-index:2}
 .trad .t .badge{
   font-family:var(--mono);font-size:.75rem;letter-spacing:.07em;text-transform:uppercase;
