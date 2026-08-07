@@ -30,7 +30,7 @@ $ops = rdoc_fetch_operations(false); // upcoming only
 $events = [];
 foreach ($ops as $op) {
   $status = strtolower((string) ($op['status'] ?? ''));
-  // Skip anything already concluded — those belong in the Ops-Log.
+  // Skip anything already concluded. The list shows upcoming operations only.
   if ($status === 'completed' || $status === 'cancelled') continue;
   $events[] = rdoc_map_operation($op);
 }

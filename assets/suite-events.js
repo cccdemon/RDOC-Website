@@ -1,17 +1,17 @@
 async function loadSuiteEvents() {
   const wrap = document.getElementById('suite-events');
   if (!wrap) return;
-  wrap.innerHTML = '<p class="crew-note">Fleetplanner-Events werden geladen…</p>';
+  wrap.innerHTML = '<p class="empty">Fleetplanner-Events werden geladen…</p>';
   try {
     const res = await fetch('/api/suite-events.php', { cache: 'no-store' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const items = await res.json();
     wrap.innerHTML = '';
     if (!Array.isArray(items) || !items.length) {
-      wrap.innerHTML = '<p class="crew-note">Aktuell sind keine öffentlichen Fleetplanner-Operationen geplant. Schau in den Discord für kurzfristige Einsätze.</p>';
+      wrap.innerHTML = '<p class="empty">Aktuell sind keine öffentlichen Fleetplanner-Operationen geplant. Schau in den Discord für kurzfristige Einsätze.</p>';
       return;
     }
-    // Markup matches rdoc3.css `.events .row` (.ev + .pill).
+    // Markup matches rdoc4.css `.events .row` (.ev + .pill).
     items.slice(0, 6).forEach((ev) => {
       const a = document.createElement('a');
       a.className = 'row';
@@ -26,7 +26,7 @@ async function loadSuiteEvents() {
       wrap.appendChild(a);
     });
   } catch (error) {
-    wrap.innerHTML = '<p class="crew-note">Fleetplanner-Operationen konnten nicht geladen werden.</p>';
+    wrap.innerHTML = '<p class="empty">Fleetplanner-Operationen konnten nicht geladen werden.</p>';
   }
 }
 

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Static website for **Raumdock (RDOC)** — a German-language Star Citizen org. Public site at `raumdock.org`. The page itself is plain HTML/CSS/vanilla JS (no build step, no framework, no package manager). It calls a thin PHP API that proxies Twitch, Discord and RSI.
+Static website for **Raumdock (RDOC)** — a German-language Star Citizen org. Public site at `raumdock.org`. Plain HTML/CSS/vanilla JS (no build step, no package manager, no framework). It calls a thin PHP API that proxies Twitch, Discord, RSI and the Fleetplanner.
 
 The financial sub-site at `financial.raumdock.org` is a separate project (`cc-financial`) and not part of this repo.
 
@@ -14,21 +14,23 @@ The site is *not* served as one app. `docker-compose.yml` builds three images th
 
 | Container | Image | Serves | Source |
 |---|---|---|---|
-| `web` | `nginx:alpine` | `index.html`, `datenschutz.html`, `404.html`, `site.webmanifest` | `docker/web/Dockerfile` |
-| `assets` | `nginx:alpine` | `/assets/*` (CSS, JS, images, fonts) | `docker/assets/Dockerfile` |
+| `web` | `nginx-unprivileged:alpine` | `index.html`, `datenschutz.html`, `404.html`, `site.webmanifest`, `robots.txt`, `sitemap.xml` | `docker/web/Dockerfile` |
+| `assets` | `nginx-unprivileged:alpine` | `/assets/*` (CSS, JS, images, fonts) | `docker/assets/Dockerfile` |
 | `api` | `php:8.3-apache` | `/api/*.php` | `docker/api/Dockerfile` |
-| `proxy` | `nginx:alpine` | routes `/`, `/assets/`, `/api/` to the above; exposes `:8080` | `docker/proxy/nginx.conf` |
+| `proxy` | `nginx:1.27-alpine` | routes `/`, `/assets/`, `/api/` to the above; exposes `:8080` | `docker/proxy/nginx.conf` |
 
 Important consequences:
 
 - The `web` nginx config (`docker/web/nginx.conf`) **deliberately returns 404** for `/assets/` and `/api/` — those paths must be routed by the proxy. Don't "fix" this by copying assets into the web container.
-- Each container has its own `/healthz` endpoint used by Docker `HEALTHCHECK` and the Helm chart's probes.
-- All containers `EXPOSE 8080` and run as non-root (apache as uid 33, nginx-unprivileged as uid 101) — required for Kubernetes `runAsNonRoot: true`.
+- `web` serves pretty URLs (`try_files $uri $uri.html`), so `/datenschutz` works as well as `/datenschutz.html`.
+- Each container has its own `/healthz` endpoint used by the Docker `HEALTHCHECK` and the Helm chart's probes.
+- All containers `EXPOSE 8080` and run as non-root (apache uid 33, nginx-unprivileged uid 101) — required for Kubernetes `runAsNonRoot: true`. `readOnlyRootFilesystem` is `false` for all three (apache logs/PID; `api/cache/` for the RSI member cache).
+- New HTML page ⇒ add it to the `COPY` line in `docker/web/Dockerfile`, otherwise it 404s in the container even though it exists in the repo.
 
 ## Run locally
 
 ```powershell
-# Bring up the full stack on http://localhost:8080
+# Full stack on http://localhost:8080
 docker compose up --build
 
 # Rebuild only one component
@@ -37,7 +39,7 @@ docker compose up --build assets
 docker compose up --build api
 ```
 
-The API needs credentials for Twitch and Discord. Either set them in the shell before `docker compose up`:
+Credentials for Twitch/Discord — either set them in the shell before `docker compose up`:
 
 ```powershell
 $env:TWITCH_CLIENT_ID = "..."
@@ -46,47 +48,92 @@ $env:DISCORD_BOT_TOKEN = "..."
 $env:DISCORD_GUILD_ID  = "..."
 ```
 
-…or drop a non-web-accessible `api/.env` (KEY=VALUE per line). `env_get()` in every PHP file checks env vars first, then `./api/.env`. `.env` is gitignored *and* `.dockerignore`'d — never bake it into an image.
+…or drop a non-web-accessible `api/.env` (KEY=VALUE per line). Every PHP entrypoint defines its own copy of `env_get()`, which checks env vars first, then `./api/.env`. `.env` is gitignored *and* `.dockerignore`'d — never bake it into an image.
 
-There is **no build step, no test suite, no linter** in this repo. "Running" means `docker compose up`, or just opening `index.html` in a browser if you're only touching HTML/CSS.
+There is **no build step, no test suite, no linter**. "Running" means `docker compose up`, or opening `index.html` directly in a browser when only touching HTML/CSS (API-backed sections then show their empty state).
 
 ## Deploy
 
-There's a Helm chart in [helm/rdoc/](helm/rdoc/) — `Chart.yaml`, [helm/rdoc/values.yaml](helm/rdoc/values.yaml), and templates for the three Deployments/Services, ConfigMap (`ALLOWED_ORIGIN`), Secret (Twitch/Discord creds), and Ingress.
+Helm chart in [helm/rdoc/](helm/rdoc/) — `Chart.yaml`, [helm/rdoc/values.yaml](helm/rdoc/values.yaml), templates for the three Deployments/Services, ConfigMap (`ALLOWED_ORIGIN` only), Secret (Twitch/Discord creds) and Ingress. Any *other* API env var (e.g. `RDOC_SUITE_URL`, `RDOC_RSI_MEMBERS_CACHE_TTL`) is **not** surfaced by the chart yet — add it to [helm/rdoc/templates/configmap.yaml](helm/rdoc/templates/configmap.yaml) if it is needed in-cluster.
 
-Images are expected at `ghcr.io/<org>/rdoc-{web,assets,api}:<tag>`. The user runs deploys themselves — prepare artifacts in the repo, don't try to SSH into prod or push images.
+Images are expected at `ghcr.io/<org>/rdoc-{web,assets,api}:<tag>`. The user runs deploys themselves — prepare artifacts in the repo, don't SSH into prod or push images.
+
+## One page, plus a large dead layer
+
+`index.html` is the whole public site. It loads exactly two files from `assets/`:
+
+| | `index.html` |
+|---|---|
+| CSS | `assets/rdoc4.css` (Brand-Kit-v2-Stylesheet) |
+| JS | `assets/suite-events.js` + an inline `<script>` (year, mobile drawer, scrollspy) |
+| Nav | `.nav-links` + `#drawer .pnl` |
+| Cache tag | `?v=20260807-brand` |
+
+Everything else in `assets/` is a leftover from earlier generations and is referenced by **no** live page:
+
+- `assets/main.js` (OPS-STATUS bar, `Ctrl/⌘-K` command palette, accent toggle, scroll-progress/reveal/parallax) and `assets/rdoc2.css` died with `ops-log.html`. The `data-accent` / `data-hero` attributes they read are gone from `index.html` since the brand pass.
+- `assets/rdoc3.css` (the cyan bridge-console look) was **deleted** on 2026-08-07 and replaced by `assets/rdoc4.css`. `assets/BebasNeue-Regular.ttf`, `assets/wolf.png` and `assets/astronaut-wolf.png` are only referenced by the dead stylesheets now.
+- `assets/styles.css`, `assets/members.js`, `assets/twitch-live.js`, `assets/events.js` are pre-redesign leftovers, as are the endpoints `api/twitch-live.php`, `api/rsi-members.php` and `api/discord-events.php` — nothing on the live page calls them.
+
+Don't wire any of these back in without asking. `main.js` also still contains a command-palette entry pointing at the deleted `ops-log.html`.
 
 ## Frontend conventions
 
-- **Cache-busting is manual.** [index.html](index.html) loads assets with `?v=YYYYMMDD-tag` query strings (current tag `?v=20260609-quotes`). The assets container sets `Cache-Control: public, max-age=31536000, immutable` — so when you change a CSS/JS file in `assets/`, bump the `?v=...` string in **both** `index.html` and `ops-log.html` or the change won't reach users.
+- **Cache-busting is manual.** The assets container sets `Cache-Control: public, max-age=31536000, immutable`. When changing a file in `assets/`, bump the `?v=...` string in `index.html` (current tag `?v=20260807-brand`), otherwise the change never reaches users.
 - **HTML is never long-cached** (`Cache-Control: no-cache, must-revalidate`) — small files, must propagate immediately.
-- The Twitch embed in [index.html](index.html) hardcodes `parent=raumdock.org`. Local testing won't show the player unless you also pass `parent=localhost`.
-- Navigation lives in three places now: desktop `.mn` and the mobile drawer `#drw .pnl` in `index.html`, plus the `.mn` in `ops-log.html`. Keep them in sync.
-- Section numbers (`.sec-num` 01–14) are decorative/manual. Inserting a section means renumbering the ones after it.
-- All JS files are vanilla, plain `<script defer>`. No bundler, no transpilation.
-- **Style discipline:** the look follows `RDOC-Assets/STYLE.md` — it must **not** read like a generic AI poster. Avoid fake microtext, neon-HUD frames, marketing orbs / gradient deco, perfect symmetry. Cards are for real content only. Reuse the `streamer-card` chrome (thin cyan borders, gold corner ticks, mono labels).
-- **No invented facts.** Don't add placeholder crew quotes, fabricated AARs/stats, or fake numbers. Live data comes from the PHP API; show an honest empty state when a feed is empty.
+- The Twitch embed in [index.html](index.html) passes both `parent=raumdock.org` and `parent=localhost`, so the player also works under local `docker compose`.
+- Navigation lives in two places: desktop `.nav-links` and the mobile drawer `#drawer .pnl`. Keep them in sync.
+- Section indices (`<span class="idx">01</span>`, 01–09) are decorative and manual. Inserting or removing a section means renumbering the ones after it.
+- `index.html` carries hand-written JSON-LD (`Organization` + member list) and SEO meta — adding/removing crew means updating that graph too.
+- All JS is vanilla, plain `<script defer>`. No bundler, no transpilation. Each file defines its own HTML-escape helper — keep escaping every API-derived string before `innerHTML`.
+- **Style discipline:** the look follows the RDOC Brand Kit (see the section below). It must **not** read like a generic AI poster. Avoid fake microtext, neon-HUD frames, marketing orbs / gradient deco, perfect symmetry. Cards are for real content only.
+- **No invented facts.** No placeholder crew quotes, fabricated reports or fake numbers. Live data comes from the PHP API; show an honest empty state when a feed is empty. The "Ops-Log / After-Action Reports" page was removed on 2026-08-07 because the org does not write reports — debriefs happen verbally in the Discord. Do not reintroduce that concept.
+- **Copy style (2026-08-07 pass).** German text follows ASD-STE100 discipline, aimed at the tone of a flight crew manual: short declarative sentences (max ~20 words), active voice, condition before action, no marketing adjectives. Three patterns are banned because they read as AI-generated: the em dash used as a pointe, the antithesis ("nicht X, sondern Y" / "X statt Y"), and the empty rule-of-three. Em dashes survive only in labels, quotes and the imprint. Say "Orga" for the organization and "Crew" for the people, consistently.
 
-## Overhaul-layer features (2026-06, in `assets/main.js`)
+## Brand Kit (source of truth for the look)
 
-- **OPS-STATUS bar** (`#ops-bar` inside the header): live Twitch state, next-op countdown (`/api/discord-events.php`), live RSI fleet count (`/api/rsi-members.php`).
-- **Command palette** (`Ctrl/⌘-K` or `/`) — section/external jump menu (`#cmdk`).
-- **Accent toggle** (cyan ↔ gold) writes `[data-accent]` on `<html>`, persisted in `localStorage` (`rdoc-accent`).
-- Scroll-progress, scroll-reveal and hero parallax, all gated by `prefers-reduced-motion`.
-- **Ops-Log / AARs** come from `/api/ops-log.php` (Fleetmanager `?past=1`, completed/cancelled), rendered by `assets/ops-log.js` into `#reports` (full) and the index `#aar-featured` teaser. Override source via `RDOC_OPSLOG_URL`.
-- **Brand-Kit** downloads point at real existing `/assets/*.png` files (wallpaper, banner, overlay, helm avatar) so nothing 404s. Swap to dedicated kit files when they exist.
+The visual language comes from **`C:\Users\streamer\Documents\Projekte\RDOC-Brandkit\brandkit`** (Brand Kit v2.0, 2026-08-07). Read `BrandGuide.md` there before changing anything visual; `digital/web/brand.css` holds the canonical tokens and `digital/web/header.svg` / `hero.svg` are the layout references this site was rebuilt against.
+
+Copies live under `assets/brand/` and are **generated artefacts** - never hand-edit them, re-copy from the kit instead:
+
+| Path | From |
+|---|---|
+| `assets/brand/fonts/*.woff2` | `brandkit/fonts/*.ttf`, subset to Latin and converted (`python -m fontTools.subset ... --flavor=woff2`) |
+| `assets/brand/logo/rdoc-lockup.svg` | `digital/logo/rdoc_logo_horizontal_dark.svg` (copper signet + Off White letters) |
+| `assets/brand/logo/rdoc-lockup-mono.svg`, `rdoc-signet.svg`, `rdoc-signet-mono.svg` | `digital/logo/`, `digital/icon/` |
+| `assets/brand/icon/*` | `digital/web/favicon.svg`, `favicon.ico`, `icons/` |
+| `assets/brand/og-rdoc.png` | `digital/social/opengraph_1200x630.png` |
+
+Rules the CSS already encodes and that a change must not break:
+
+- **Palette:** Space `#121416`, Graphite `#2B3135`, Steel `#76828D`, Off White `#F2F2F0`, Copper `#C48A4A`. Nothing else. Success/Warning/Error/Focus are product states only and always carry a word or icon, never colour alone.
+- **Copper marks one thing per view, the primary action.** Body text is never copper; copper is never a background except on a surface that *is* the primary action (the Discord button).
+- **No effects.** No gradient (except the photo scrims), no glow, no shadow, no bevel, no second accent, no HUD corner ticks.
+- **Type:** Space Grotesk 500/700 for headings, IBM Plex Sans 400/600 for body, IBM Plex Mono 400 for labels at `0.07em` tracking. Only these five cuts exist as files - asking for another weight makes the browser synthesise it.
+- **Uppercase is for short technical labels only.** Never set a sentence in caps, and never set the RDOC wordmark in a typeface - use the lockup SVG.
+- **Minimum sizes:** lockup 96 px wide (26 px height in the nav = 129 px), signet 32 px.
+- **Fonts are self-hosted** under `/assets/brand/fonts/`. No Google Fonts - `datenschutz.html` states that no external fonts are loaded, so keep that true.
+
 
 ## PHP API endpoints
 
-Under [api/](api/):
+Under [api/](api/) — 5 endpoints plus one shared include:
 
-- `twitch-live.php?logins[]=foo&logins[]=bar` — server-side check via Twitch Helix; returns `{live: [...]}`. Used to show the `LIVE` badge.
-- `discord-events.php` / `discord-events.ics.php` — pulls scheduled events from Discord guild.
-- `rsi-members.php` — scrapes the public RSI org page to populate the Members section.
+| File | Purpose |
+|---|---|
+| `fleet-ops.php` | **Include, not an endpoint.** `rdoc_fetch_operations($includePast)` + `rdoc_map_operation($op)`. Calls the Fleetplanner JSON API `{RDOC_SUITE_URL}/api/v1/operations[?past=1]` and keeps only `visibility === 'public'` ops. Requires the including file to define `env_get()` first. Only `suite-events.php` includes it now, and only with `$includePast = false`. |
+| `suite-events.php` | Upcoming public ops (drops `completed`/`cancelled`) → homepage `#suite-events`. The only endpoint the live page calls. |
+| `twitch-live.php` | `?logins[]=foo&logins[]=bar` — server-side Twitch Helix check, returns `{live: [...]}`. |
+| `discord-events.php` / `discord-events.ics.php` | Scheduled events from the Discord guild (JSON / iCal). |
+| `rsi-members.php` | Scrapes the public RSI org page; caches to `api/cache/rsi-members.json`, TTL via `RDOC_RSI_MEMBERS_CACHE_TTL`. |
 
-All four share the same `env_get($key)` pattern (env var → `api/.env` fallback) and emit `Access-Control-Allow-Origin: $ALLOWED_ORIGIN`. Default is `https://raumdock.org`; override via the `ALLOWED_ORIGIN` env var (set on the `api` container, surfaced via the Helm ConfigMap).
+- The Fleetplanner is a React SPA — its HTML is an empty shell, so always use its JSON API, never scrape it.
+- Every endpoint re-declares the same `env_get($key, $default)` (env var → `api/.env`) and emits `Access-Control-Allow-Origin: $ALLOWED_ORIGIN` (default `https://raumdock.org`).
+- Env vars in use: `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`, `ALLOWED_ORIGIN`, `RDOC_SUITE_URL` (default `https://suite.raumdock.org/fleetplanner`), `RDOC_RSI_MEMBERS_CACHE_TTL`.
 
 ## Things that look wrong but aren't
 
-- [public/](public/) and [index.html-old](index.html-old) are **legacy / not used by any build** — they're in `.dockerignore` and `.gitignore` ignores `*.md`/`pictures/`/`public/`. Don't touch them as part of normal work; treat them as historical.
-- Both [datenschutz.html](datenschutz.html) and [404.html](404.html) are copied into the web container alongside `index.html` — keep them stylistically consistent when restyling.
+- [public/](public/), [index.html-old](index.html-old) and `pictures/` are **legacy / not used by any build** — all `.dockerignore`'d (together with every `*.md`). Treat them as historical; don't touch them during normal work.
+- `.gitignore` only covers `.env`, `.env.*` (except `.env.example`) and `api/cache/`. The broad ignores for `*.md` / `pictures/` / `public/` live in `.dockerignore`.
+- [CHANGELOG.md](CHANGELOG.md) records the 2026-06 overhaul passes and is the best account of *why* sections were added or removed — read it before re-adding something that was deliberately deleted.
+- Both [datenschutz.html](datenschutz.html) and [404.html](404.html) ship in the web container alongside `index.html` — keep them stylistically consistent when restyling.

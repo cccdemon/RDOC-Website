@@ -1,5 +1,59 @@
 # Changelog
 
+## 2026-08-07 - Brand Kit v2.0 pass (visual rebuild)
+
+The site now follows the RDOC Brand Kit v2.0 instead of the cyan
+bridge-console look. The brandkit explicitly rules out what the old design was
+built from ("keine Cyberpunk-, Neon-, generische KI-Tech-Aesthetik", "kein
+Verlauf, kein Schatten, kein Gluehen"), so this is a replacement, not a tweak.
+
+### Stylesheet
+- **New `assets/rdoc4.css`, `assets/rdoc3.css` deleted.** Palette is now Space
+  `#121416` / Graphite `#2B3135` / Steel `#76828D` / Off White `#F2F2F0` /
+  Copper `#C48A4A`. Gone: cyan + gold double accent, scanline overlay, hero
+  grid, glow text-shadows, corner ticks, backdrop blur.
+- Copper now marks exactly one thing per view: the primary action (Discord).
+  Section index numbers keep a single small copper label; everything else is
+  Off White / Steel on hairline Graphite rules.
+- Headlines are sentence case in Space Grotesk (500/700). Uppercase survives
+  only in short mono labels at `0.07em` tracking. The old design set whole
+  sentences in caps, which the brandkit forbids.
+- Yes/no lists use the functional Success/Error colours and keep their
+  check/cross glyph, so colour is never the only signal.
+
+### Typography
+- **Self-hosted fonts** in `assets/brand/fonts/`: Space Grotesk 500/700,
+  IBM Plex Sans 400/600, IBM Plex Mono 400, subset to Latin and converted to
+  woff2 (67 KB total). Google Fonts and `BebasNeue-Regular.ttf` are no longer
+  loaded - `datenschutz.html` claims no external fonts, and now that is true.
+
+### Logo and icons
+- Nav, 404 and Datenschutz use the real horizontal lockup
+  (`assets/brand/logo/rdoc-lockup.svg`) at 26 px height (129 px wide, above the
+  96 px minimum). Footer uses the Off White signet at 32 px.
+- The `<h1>RAUMDOCK</h1>` wordmark-set-in-a-typeface is gone; the hero headline
+  is now a sentence ("Raumdock fliegt zusammen.") and the lockup carries the
+  name. `assets/wolf.png` is no longer used as a logo.
+- Favicons, apple-touch-icon, maskable icon and OG image come from the kit
+  (`assets/brand/icon/`, `assets/brand/og-rdoc.png`). `site.webmanifest`
+  repointed, `theme_color`/`background_color` now Space.
+
+### Markup
+- Removed `data-hero` / `data-accent` from `<html>` (only dead `main.js` read
+  them). Removed inline `style="color:var(--accent)"` links.
+- Section indices render as `01`, not `[ 01 ]`; `//` label prefixes dropped.
+- Suite and FAQ card grids moved from `.faq` to `.grid2`.
+- `assets/suite-events.js` empty/error states use `.empty` instead of
+  `.crew-note`.
+- Cache tag `?v=20260807-text` -> `?v=20260807-brand`.
+
+### Open point
+- The hero keyvisual (`rdoc-2026-helmet-keyvisual.png`) and the six
+  `mission-*.png` field images are AI renders. The brandkit asks for real
+  screenshots instead ("keine KI-Bilder", "ein Screenshot, der zeigt, was
+  tatsaechlich laeuft"). Left in place - replacing them needs real captures.
+
+
 ## 2026-06-09 — Content pass: quotes, pets, Flotte removal
 
 - **Auswahl (`#auswahl`)**: "RMT" → "Echtgeldhandel"; new "Nichts für dich"
