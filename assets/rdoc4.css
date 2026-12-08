@@ -497,14 +497,16 @@ a.card:hover .url{color:var(--text)}
 .imp a:hover{border-color:var(--accent)}
 
 /* ── Footer ─────────────────────────────────────────────────── */
-.ftr{border-top:1px solid var(--line);background:var(--space);padding:40px 0}
-.ftr-i{
-  display:flex;align-items:center;gap:20px;flex-wrap:wrap;
-  font-family:var(--mono);font-size:.8125rem;letter-spacing:.07em;color:var(--muted);
-}
-.ftr-i .brandf{display:flex;align-items:center;gap:12px}
-.ftr-i .brandf img{height:32px;width:auto}
-.ftr-i .o7{margin-left:auto;text-transform:uppercase}
+.ftr{border-top:1px solid var(--line);background:var(--space);padding:40px var(--pad) 48px;color:var(--muted);font-size:.875rem}
+.ftr > *{max-width:var(--maxw-wide);margin-inline:auto}
+.ftr-logo{display:block;margin-bottom:16px}
+.ftr-logo img{width:120px;height:auto}
+.ftr a{text-decoration:underline;text-underline-offset:3px}
+.ftr a:hover{color:var(--text)}
+.ftr-logo,.ftr-logo:hover{text-decoration:none}
+.ftr-nav{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:16px}
+.ftr-nav a{color:var(--text);padding:6px 0}
+.ftr-legal{margin-top:12px;font-size:.75rem;line-height:1.5;color:var(--steel)}
 
 /* ── Responsive ─────────────────────────────────────────────── */
 @media(max-width:1180px){

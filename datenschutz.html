@@ -64,6 +64,16 @@
       border:1px solid var(--graphite);color:var(--steel);
       font-family:var(--mono);font-size:.8125rem;letter-spacing:.07em;text-transform:uppercase}
     .back:hover{color:var(--offwhite);border-color:var(--steel)}
+    /* Footer: gleiche Struktur wie index.html (.ftr in rdoc4.css) und wow.raumdock.org. */
+    .ftr{border-top:1px solid var(--graphite);padding:40px 0 48px;color:var(--steel);font-size:.875rem;max-width:772px;margin:0 auto 0;width:calc(100% - 48px)}
+    .ftr p{max-width:none}
+    .ftr-logo{display:block;margin-bottom:16px}
+    .ftr-logo img{width:120px;height:auto}
+    .ftr a{text-decoration:underline;text-underline-offset:3px}
+    .ftr a:hover{color:var(--offwhite)}
+    .ftr-nav{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:16px}
+    .ftr-nav a{color:var(--offwhite);padding:6px 0}
+    .ftr-legal{margin-top:12px;font-size:.75rem;line-height:1.5}
   </style>
 </head>
 <body>
@@ -91,5 +101,15 @@
     <p class="stand">Stand: <script>document.write(new Date().toLocaleDateString('de-DE'))</script></p>
     <a class="back" href="/">Zurück zur Startseite</a>
   </main>
+  <footer class="ftr">
+    <a class="ftr-logo" href="/" aria-label="Raumdock Startseite"><img src="/assets/brand/logo/rdoc-lockup-mono.svg" alt="RDOC" width="1020" height="220" /></a>
+    <p>Raumdock (RDOC) ist eine deutschsprachige Gaming-Community. Unser Hauptspiel ist Star Citizen. In World of Warcraft spielen wir als <a href="https://wow.raumdock.org/" target="_blank" rel="noopener">Sturmhammer Garde</a>. Discord: <a href="https://discord.gg/raumdock" target="_blank" rel="noopener">discord.gg/raumdock</a></p>
+    <nav class="ftr-nav" aria-label="Rechtliches">
+      <a href="https://wow.raumdock.org/" target="_blank" rel="noopener">wow.raumdock.org</a>
+      <a href="/#impressum">Impressum</a>
+      <a href="/datenschutz.html">Datenschutz</a>
+    </nav>
+    <p class="ftr-legal">© 2026 Raumdock. Star Citizen, Roberts Space Industries und Cloud Imperium sind eingetragene Marken der Cloud Imperium Rights LLC. World of Warcraft und Blizzard Entertainment sind Marken oder eingetragene Marken von Blizzard Entertainment, Inc. Diese Seite ist ein Fanprojekt und steht in keiner Verbindung zu Cloud Imperium Games oder Blizzard Entertainment. Screenshots aus Star Citizen © Cloud Imperium. Profilbilder: Twitch-Kanäle der jeweiligen Streamer.</p>
+  </footer>
 </body>
 </html>

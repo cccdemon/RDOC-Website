@@ -59,8 +59,10 @@ There is **no build step, no test suite, no linter**. "Running" means `docker co
 **Production is an Uberspace webspace, not Kubernetes.** `raumdock.org` is served from a single
 document root there and the files get there with `scp`. One server serves `/`, `/assets/` and
 `/api/` together — the three-container split above exists only for local `docker compose`, and the
-Helm chart is not what runs in production. The user deploys themselves; prepare the files in the
-repo, don't SSH into the space.
+Helm chart is not what runs in production. When the user asks to publish, Claude deploys
+through the WinSCP session saved on the workstation (details are in Claude's project memory, not
+here, because this file is public) and verifies the live site afterwards. Without that request,
+only prepare the files in the repo.
 
 Files that must be copied after a change: the touched `*.html`, anything under `assets/`, anything
 under `api/`. `api/.env` already lives on the space and carries the Twitch credentials — never
@@ -106,7 +108,7 @@ Images are expected at `ghcr.io/<org>/rdoc-{web,assets,api}:<tag>`. Kept for a p
 | CSS | `assets/rdoc4.css` (Brand-Kit-v2.1-Stylesheet) |
 | JS | `assets/suite-events.js`, `assets/twitch-channels.js` + an inline `<script>` (year, mobile drawer, scrollspy) |
 | Nav | `.nav-links` + `#drawer .pnl` |
-| Cache tag | `?v=20261208-wow` |
+| Cache tag | `?v=20261208-footer` |
 
 Everything else in `assets/` is a leftover from earlier generations and is referenced by **no** live page:
 
@@ -119,10 +121,11 @@ Don't wire any of these back in without asking. `main.js` also still contains a 
 
 ## Frontend conventions
 
-- **Cache-busting is manual.** The assets container sets `Cache-Control: public, max-age=31536000, immutable`. When changing a file in `assets/`, bump the `?v=...` string in `index.html` (current tag `?v=20261208-wow`), otherwise the change never reaches users. The crew portraits carry their own independent counters (`assets/crew/*.jpg?v=6`, `deimos.jpg?v=7`) — bump only the one photo that changed. Everything else in `index.html` (mission tiles, hero shot, lockups) is referenced **without** a tag, so replacing one of those files in place will not propagate; give it a `?v=` when you do.
+- **Cache-busting is manual.** The assets container sets `Cache-Control: public, max-age=31536000, immutable`. When changing a file in `assets/`, bump the `?v=...` string in `index.html` (current tag `?v=20261208-footer`), otherwise the change never reaches users. The crew portraits carry their own independent counters (`assets/crew/*.jpg?v=6`, `deimos.jpg?v=7`) — bump only the one photo that changed. Everything else in `index.html` (mission tiles, hero shot, lockups) is referenced **without** a tag, so replacing one of those files in place will not propagate; give it a `?v=` when you do.
 - **HTML is never long-cached** (`Cache-Control: no-cache, must-revalidate`) — small files, must propagate immediately.
 - The Twitch embed in [index.html](index.html) passes both `parent=raumdock.org` and `parent=localhost`, so the player also works under local `docker compose`. The clip iframes get the same pair from `twitchParents()` in [assets/twitch-channels.js](assets/twitch-channels.js), plus the current hostname.
 - The Twitch list in section 07 has two groups: `Befreundete Kanäle` (RDOC-nahe Streamer, viele im Twitch-Team VERSE) and `Andere Themen` (gute Creator ausserhalb von Star Citizen). Each channel is a `<details>` row; the clip iframe is created on first open, so `clips.twitch.tv` sees no request until a visitor clicks.
+- **One footer on all three pages** (`.ftr`): mono lockup, one sentence on what Raumdock is with the Discord link, the legal nav (`wow.raumdock.org`, Impressum, Datenschutz) and the trademark line for CIG and Blizzard. It mirrors the footer of `wow.raumdock.org`. `index.html` styles it in `assets/rdoc4.css`; `datenschutz.html` and `404.html` carry their own inline copy of the rules. A text change must be made in all three files.
 - Navigation lives in two places: desktop `.nav-links` and the mobile drawer `#drawer .pnl`. Keep them in sync.
 - Section indices (`<span class="idx">01</span>`, 01–10) are decorative and manual. Inserting or removing a section means renumbering the ones after it. Sections alternate `.sec` / `.sec alt` — inserting one means re-alternating everything after it. Current order: `wir` 01, `auswahl` 02, `einsatz` 03, `crew` 04, `einstieg` 05, `tradition` 06, `twitch` 07, `suite` 08, `projekte` 09, `faq` 10, then `#impressum` which carries **no** index.
 - `index.html` carries hand-written JSON-LD (`Organization` + member list) and SEO meta — adding/removing crew means updating that graph too.
