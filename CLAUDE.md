@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Static website for **Raumdock (RDOC)** — a German-language Star Citizen org. Public site at `raumdock.org`. Plain HTML/CSS/vanilla JS (no build step, no package manager, no framework). It calls a thin PHP API that proxies Twitch, Discord, RSI and the Fleetplanner.
+Static website for **Raumdock (RDOC)** — a German-language gaming community. Its core is a Star Citizen org and Star Citizen is the main game; in World of Warcraft it plays as the guild **Sturmhammer Garde**, whose landing page `wow.raumdock.org` is a separate project and not part of this repo. Public site at `raumdock.org`. Plain HTML/CSS/vanilla JS (no build step, no package manager, no framework). It calls a thin PHP API that proxies Twitch, Discord, RSI and the Fleetplanner.
 
 The financial sub-site at `financial.raumdock.org` is a separate project (`cc-financial`) and not part of this repo.
 
@@ -56,9 +56,46 @@ There is **no build step, no test suite, no linter**. "Running" means `docker co
 
 ## Deploy
 
+**Production is an Uberspace webspace, not Kubernetes.** `raumdock.org` is served from a single
+document root there and the files get there with `scp`. One server serves `/`, `/assets/` and
+`/api/` together — the three-container split above exists only for local `docker compose`, and the
+Helm chart is not what runs in production. The user deploys themselves; prepare the files in the
+repo, don't SSH into the space.
+
+Files that must be copied after a change: the touched `*.html`, anything under `assets/`, anything
+under `api/`. `api/.env` already lives on the space and carries the Twitch credentials — never
+overwrite it from here.
+
+**The whole repo is copied into the document root**, not just the files the site serves. `CLAUDE.md`,
+`docker-compose.yml`, `helm/`, `.gitignore`, `plan.md`, `index.html-old` and the other historical
+files are all reachable over HTTP (verified 2026-08-10). `api/.env` is the one exception — the
+`<FilesMatch "^\.env">` rule below denies it, and it returns 403. **Write nothing sensitive into any
+tracked file, this one included: it is a public URL.**
+
+**The CSP header lives in `~/html/.htaccess` on the space and is not in this repo.** Same file also
+sets `Referrer-Policy`, `X-Content-Type-Options`, `X-Frame-Options`, `Permissions-Policy`, the
+`.env` deny rule, `ErrorDocument 404` and the `mod_expires` caching. It is strict, and it decides
+whether third-party content on the page works at all. As of 2026-08-10 it must allow:
+
+| Directive | must contain | why |
+|---|---|---|
+| `img-src` | `https://static-cdn.jtvnw.net` | Twitch profile pictures in the `#twitch` list |
+| `frame-src` | `https://player.twitch.tv`, `https://clips.twitch.tv`, `https://discord.com` | the live player, the clip embeds, the Discord widget |
+| `connect-src` | `'self'` | every `fetch()` on the page is same-origin against `/api/` |
+
+If something external renders empty or Chrome says *"Dieser Inhalt ist blockiert"*, check the
+response headers of `https://raumdock.org/` **first** — that message is Chrome's CSP block, not an
+error from the embedded service. Adding a new external host to the page means the header has to be
+extended on the space, otherwise the browser drops the content silently. That was the whole cause of
+the 2026-08-10 "profile pictures do not show" report: the code was correct and deployed, `img-src`
+simply had no `static-cdn.jtvnw.net` and `frame-src` no `clips.twitch.tv`. The previous version of
+the file is kept on the space as `.htaccess.bak-2026-08-10`.
+
+### Kubernetes artefacts (not in use)
+
 Helm chart in [helm/rdoc/](helm/rdoc/) — `Chart.yaml`, [helm/rdoc/values.yaml](helm/rdoc/values.yaml), templates for the three Deployments/Services, ConfigMap (`ALLOWED_ORIGIN` only), Secret (Twitch/Discord creds) and Ingress. Any *other* API env var (e.g. `RDOC_SUITE_URL`, `RDOC_RSI_MEMBERS_CACHE_TTL`) is **not** surfaced by the chart yet — add it to [helm/rdoc/templates/configmap.yaml](helm/rdoc/templates/configmap.yaml) if it is needed in-cluster.
 
-Images are expected at `ghcr.io/<org>/rdoc-{web,assets,api}:<tag>`. The user runs deploys themselves — prepare artifacts in the repo, don't SSH into prod or push images.
+Images are expected at `ghcr.io/<org>/rdoc-{web,assets,api}:<tag>`. Kept for a possible move to a cluster; nothing here reaches `raumdock.org` today.
 
 ## One page, plus a large dead layer
 
@@ -67,34 +104,37 @@ Images are expected at `ghcr.io/<org>/rdoc-{web,assets,api}:<tag>`. The user run
 | | `index.html` |
 |---|---|
 | CSS | `assets/rdoc4.css` (Brand-Kit-v2.1-Stylesheet) |
-| JS | `assets/suite-events.js` + an inline `<script>` (year, mobile drawer, scrollspy) |
+| JS | `assets/suite-events.js`, `assets/twitch-channels.js` + an inline `<script>` (year, mobile drawer, scrollspy) |
 | Nav | `.nav-links` + `#drawer .pnl` |
-| Cache tag | `?v=20260807-michroma` |
+| Cache tag | `?v=20261208-wow` |
 
 Everything else in `assets/` is a leftover from earlier generations and is referenced by **no** live page:
 
 - `assets/main.js` (OPS-STATUS bar, `Ctrl/⌘-K` command palette, accent toggle, scroll-progress/reveal/parallax) and `assets/rdoc2.css` died with `ops-log.html`. The `data-accent` / `data-hero` attributes they read are gone from `index.html` since the brand pass.
 - `assets/rdoc3.css` (the cyan bridge-console look) was **deleted** on 2026-08-07 and replaced by `assets/rdoc4.css`. `assets/BebasNeue-Regular.ttf`, `assets/wolf.png` and `assets/astronaut-wolf.png` are only referenced by the dead stylesheets now.
+- `assets/streamer-*.png`, `assets/rdoc-pulse-overlay.png`, `assets/helm.png`, `assets/og-raumdock.jpg` and the root-level `assets/favicon-*.png` / `assets/apple-touch-icon.png` are referenced by nothing live either. The live icons and OG image come from `assets/brand/`.
 - `assets/styles.css`, `assets/members.js`, `assets/twitch-live.js`, `assets/events.js` are pre-redesign leftovers, as are the endpoints `api/twitch-live.php`, `api/rsi-members.php` and `api/discord-events.php` — nothing on the live page calls them.
 
 Don't wire any of these back in without asking. `main.js` also still contains a command-palette entry pointing at the deleted `ops-log.html`.
 
 ## Frontend conventions
 
-- **Cache-busting is manual.** The assets container sets `Cache-Control: public, max-age=31536000, immutable`. When changing a file in `assets/`, bump the `?v=...` string in `index.html` (current tag `?v=20260807-michroma`), otherwise the change never reaches users. The crew portraits carry their own independent counters (`assets/crew/*.jpg?v=6`, `deimos.jpg?v=7`) — bump only the one photo that changed. Everything else in `index.html` (mission tiles, hero shot, lockups) is referenced **without** a tag, so replacing one of those files in place will not propagate; give it a `?v=` when you do.
+- **Cache-busting is manual.** The assets container sets `Cache-Control: public, max-age=31536000, immutable`. When changing a file in `assets/`, bump the `?v=...` string in `index.html` (current tag `?v=20261208-wow`), otherwise the change never reaches users. The crew portraits carry their own independent counters (`assets/crew/*.jpg?v=6`, `deimos.jpg?v=7`) — bump only the one photo that changed. Everything else in `index.html` (mission tiles, hero shot, lockups) is referenced **without** a tag, so replacing one of those files in place will not propagate; give it a `?v=` when you do.
 - **HTML is never long-cached** (`Cache-Control: no-cache, must-revalidate`) — small files, must propagate immediately.
-- The Twitch embed in [index.html](index.html) passes both `parent=raumdock.org` and `parent=localhost`, so the player also works under local `docker compose`.
+- The Twitch embed in [index.html](index.html) passes both `parent=raumdock.org` and `parent=localhost`, so the player also works under local `docker compose`. The clip iframes get the same pair from `twitchParents()` in [assets/twitch-channels.js](assets/twitch-channels.js), plus the current hostname.
+- The Twitch list in section 07 has two groups: `Befreundete Kanäle` (RDOC-nahe Streamer, viele im Twitch-Team VERSE) and `Andere Themen` (gute Creator ausserhalb von Star Citizen). Each channel is a `<details>` row; the clip iframe is created on first open, so `clips.twitch.tv` sees no request until a visitor clicks.
 - Navigation lives in two places: desktop `.nav-links` and the mobile drawer `#drawer .pnl`. Keep them in sync.
 - Section indices (`<span class="idx">01</span>`, 01–10) are decorative and manual. Inserting or removing a section means renumbering the ones after it. Sections alternate `.sec` / `.sec alt` — inserting one means re-alternating everything after it. Current order: `wir` 01, `auswahl` 02, `einsatz` 03, `crew` 04, `einstieg` 05, `tradition` 06, `twitch` 07, `suite` 08, `projekte` 09, `faq` 10, then `#impressum` which carries **no** index.
 - `index.html` carries hand-written JSON-LD (`Organization` + member list) and SEO meta — adding/removing crew means updating that graph too.
 - All JS is vanilla, plain `<script defer>`. No bundler, no transpilation. Each file defines its own HTML-escape helper — keep escaping every API-derived string before `innerHTML`.
 - **Style discipline:** the look follows the RDOC Brand Kit (see the section below). It must **not** read like a generic AI poster. Avoid fake microtext, neon-HUD frames, marketing orbs / gradient deco, perfect symmetry. Cards are for real content only.
-- **Every self-hosted project is linked and described.** Section 08 (`#suite`) holds the four org tools as linked cards; section 09 (`#projekte`) lists everything else we run (subraum, CC-Giveaway, the Minecraft and Arma Reforger servers). Adding a service means adding a row there with its real address - check the URL resolves first. Infrastructure hostnames (`proxmox`, `api`, `relay`, `srtla`, `voice`, `stream`/`restream`/`vod`/`obs`, `cam1`) stay off the site.
-- **No AI imagery, ever.** BrandGuide 15 allows real photos, in-game screenshots and dashboard screenshots, and forbids "Renderings von Dingen, die es nicht gibt" / "KI-Bilder von Raumschiffen". The kit's own hero reference (`digital/web/hero.svg`) carries the line *"No decorative artwork: the page opens on what RDOC runs."* On 2026-08-07 seven AI assets were deleted for this (`mission-*.png`, `rdoc-2026-helmet-keyvisual.png`). The eleven remaining `assets/rdoc-2026-*.png` are the same kind of file, unreferenced, ~22 MB - delete them, do not wire them back in.
+- **Every self-hosted project is linked and described.** Section 08 (`#suite`) holds the four org tools as linked cards; section 09 (`#projekte`) lists everything else we run (the WoW guild Sturmhammer Garde at `wow.raumdock.org`, subraum, CC-Giveaway, the Minecraft and Arma Reforger servers). Adding a service means adding a row there with its real address - check the URL resolves first. Infrastructure hostnames (`proxmox`, `api`, `relay`, `srtla`, `voice`, `stream`/`restream`/`vod`/`obs`, `cam1`) stay off the site.
+- **No AI imagery, ever.** BrandGuide 15 allows real photos, in-game screenshots and dashboard screenshots, and forbids "Renderings von Dingen, die es nicht gibt" / "KI-Bilder von Raumschiffen". The kit's own hero reference (`digital/web/hero.svg`) carries the line *"No decorative artwork: the page opens on what RDOC runs."* On 2026-08-07 seven AI assets were deleted for this (`mission-*.png`, `rdoc-2026-helmet-keyvisual.png`). The twelve remaining `assets/rdoc-2026-*.png` were deleted on 2026-12-08 for the same reason. Do not add new ones.
 - **A field with no honest photo gets no photo.** `.field .ph.nomedia` (and the hero) paint the signet as a flat Graphite surface via `mask-image` on `assets/brand/logo/rdoc-signet-mono.svg`. That is the stand-in - never a substitute screenshot from a different activity. Mining and Salvage currently use it.
-- **The hero has no photograph.** It is Space plus one cropped Graphite signet. Do not rotate that ring to make it "point" somewhere - BrandGuide 11 forbids turning the mark, the portal stays at six o'clock. Keep the ring clear of the copy column at every breakpoint: Steel on Graphite is only 3.36:1, below the 4.5:1 body-text floor.
+- **The hero background has no photograph.** It is Space plus one cropped Graphite signet (`.hero-bg::after`). The one image in the hero is the `.opcard` side panel: `assets/shots/crew-lineup.jpg`, a placeholder until a Fleetplanner screenshot exists (see the HTML comment above it). Do not rotate that ring to make it "point" somewhere - BrandGuide 11 forbids turning the mark, the portal stays at six o'clock. Keep the ring clear of the copy column at every breakpoint: Steel on Graphite is only 3.36:1, below the 4.5:1 body-text floor.
 - **No invented facts.** No placeholder crew quotes, fabricated reports or fake numbers. Live data comes from the PHP API; show an honest empty state when a feed is empty. The "Ops-Log / After-Action Reports" page was removed on 2026-08-07 because the org does not write reports — debriefs happen verbally in the Discord. Do not reintroduce that concept.
-- **Copy style (2026-08-07 pass).** German text follows ASD-STE100 discipline, aimed at the tone of a flight crew manual: short declarative sentences (max ~20 words), active voice, condition before action, no marketing adjectives. Three patterns are banned because they read as AI-generated: the em dash used as a pointe, the antithesis ("nicht X, sondern Y" / "X statt Y"), and the empty rule-of-three. Em dashes survive only in labels, quotes and the imprint. Say "Orga" for the organization and "Crew" for the people, consistently.
+- **Copy style (2026-08-07 pass).** German text follows ASD-STE100 discipline, aimed at the tone of a flight crew manual: short declarative sentences (max ~20 words), active voice, condition before action, no marketing adjectives. Three patterns are banned because they read as AI-generated: the em dash used as a pointe, the antithesis ("nicht X, sondern Y" / "X statt Y"), and the empty rule-of-three. Em dashes survive only in labels, quotes and the imprint. Say "Crew" for the people, consistently.
+- **Raumdock is a community, not only a Star Citizen org (since 2026-12-08).** Identity statements (title, meta, JSON-LD, hero, `#wir`, footer, manifest) say "deutschsprachige Gaming-Community". "Orga" names the Star Citizen part only, "Gilde" / "Garde" the WoW part. The wording mirrors the section "Die Garde und das Raumdock" on `wow.raumdock.org`: community, core is a Star Citizen org, Star Citizen is the main game. Keep both pages saying the same thing. The WoW guild is linked from `#wir`, as first row in `#projekte`, in the FAQ and as `subOrganization` in the JSON-LD.
 
 ## Brand Kit (source of truth for the look)
 
@@ -127,19 +167,21 @@ Rules the CSS already encodes and that a change must not break:
 
 ## PHP API endpoints
 
-Under [api/](api/) — 5 endpoints plus one shared include:
+Under [api/](api/) — 6 endpoints plus one shared include:
 
 | File | Purpose |
 |---|---|
 | `fleet-ops.php` | **Include, not an endpoint.** `rdoc_fetch_operations($includePast)` + `rdoc_map_operation($op)`. Calls the Fleetplanner JSON API `{RDOC_SUITE_URL}/api/v1/operations[?past=1]` and keeps only `visibility === 'public'` ops. Requires the including file to define `env_get()` first. Only `suite-events.php` includes it now, and only with `$includePast = false`. |
 | `suite-events.php` | Upcoming public ops (drops `completed`/`cancelled`) → homepage `#suite-events`. The only endpoint the live page calls. |
+| `twitch-channels.php` | `?logins[]=foo&logins[]=bar` — Profilbild, Top-Clip und Live-Status je Kanal → Twitch-Liste in `#twitch`. Profil und Clip liegen 6 h in `api/cache/twitch-channels.json`, der Live-Status 60 s in `api/cache/twitch-live.json`, der App-Token bis kurz vor Ablauf in `api/cache/twitch-token.json`. Ohne Twitch-Credentials liefert der Endpoint aus, was der Cache hergibt, sonst leer. |
 | `twitch-live.php` | `?logins[]=foo&logins[]=bar` — server-side Twitch Helix check, returns `{live: [...]}`. |
 | `discord-events.php` / `discord-events.ics.php` | Scheduled events from the Discord guild (JSON / iCal). |
-| `rsi-members.php` | Scrapes the public RSI org page; caches to `api/cache/rsi-members.json`, TTL via `RDOC_RSI_MEMBERS_CACHE_TTL`. |
+| `rsi-members.php` | Scrapes the public RSI org page; caches to `api/cache/rsi-members.json`, TTL via `RDOC_RSI_MEMBERS_CACHE_TTL`. Dead, see above. |
 
+- `twitch-channels.php` and `suite-events.php` are the only endpoints the live page calls. `helix/clips` takes one `broadcaster_id` per request, so the clip lookup fans out over `curl_multi` and is cached hard — do not turn it into one request per channel per pageview.
 - The Fleetplanner is a React SPA — its HTML is an empty shell, so always use its JSON API, never scrape it.
 - Every endpoint re-declares the same `env_get($key, $default)` (env var → `api/.env`) and emits `Access-Control-Allow-Origin: $ALLOWED_ORIGIN` (default `https://raumdock.org`).
-- Env vars in use: `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`, `ALLOWED_ORIGIN`, `RDOC_SUITE_URL` (default `https://suite.raumdock.org/fleetplanner`), `RDOC_RSI_MEMBERS_CACHE_TTL`.
+- Env vars in use: `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET`, `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`, `ALLOWED_ORIGIN`, `RDOC_SUITE_URL` (default `https://suite.raumdock.org/fleetplanner`), `RDOC_RSI_MEMBERS_CACHE_TTL`, `RDOC_TWITCH_CHANNELS_CACHE_TTL` (default 21600), `RDOC_TWITCH_LIVE_CACHE_TTL` (default 60).
 
 ## Things that look wrong but aren't
 
